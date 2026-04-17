@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZAIN-CORE ELITE | V7.1</title>
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --accent: #00ff41;
+            --danger: #ff0055;
+            --bg: #020205;
+            --glass: rgba(10, 10, 15, 0.95);
+        }
+
+        * { box-sizing: border-box; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        body {
+            background: var(--bg); color: #fff; font-family: 'Segoe UI', sans-serif;
+            margin: 0; display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; overflow: hidden;
+            background: radial-gradient(circle at center, #0a0a12 0%, #000 100%);
+        }
+
+        #canvas { position: absolute; top:0; left:0; z-index:-1; opacity: 0.15; }
+
+        .app-container {
+            width: 95%; max-width: 850px;
+            background: var(--glass); border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px); border-radius: 30px;
+            padding: 40px; position: relative; z-index: 10;
+            box-shadow: 0 0 50px rgba(0,0,0,1);
+        }
+
+        #intro-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 10000; display: none;
+            flex-direction: column; justify-content: center; align-items: center;
+            text-align: center;
+        }
+        .intro-text {
+            font-size: 2rem; font-weight: 900; letter-spacing: 2px;
+            background: linear-gradient(to right, #fff, var(--primary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            opacity: 0; transform: scale(0.8);
+            animation: introFade 2.5s forwards;
+        }
+        @keyframes introFade { 
+            20% { opacity: 1; transform: scale(1); }
+            80% { opacity: 1; transform: scale(1.05); }
+            100% { opacity: 0; transform: scale(1.1); }
+        }
+
+        #custom-alert {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            padding: 15px 30px; border-radius: 50px; background: #fff; color: #000;
+            font-weight: bold; display: none; z-index: 11000; box-shadow: 0 10px 30px var(--primary);
+        }
+
+        .logo { font-size: 3rem; text-align: center; margin: 0; letter-spacing: 10px; color: var(--primary); text-shadow: 0 0 20px var(--primary); }
+        
+        input {
+            width: 100%; max-width: 400px; padding: 20px; border-radius: 15px;
+            border: 1px solid #222; background: rgba(255,255,255,0.02); color: #fff;
+            text-align: center; font-size: 1.2rem; margin: 15px auto; display: block;
+        }
+        input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 20px rgba(0,242,255,0.2); }
+
+        .btn { padding: 15px 40px; border-radius: 12px; border: none; font-weight: 900; cursor: pointer; text-transform: uppercase; }
+        .btn-main { background: var(--primary); color: #000; }
+        .btn-outline { background: transparent; border: 1px solid #444; color: #888; margin-top: 15px; }
+
+        .dashboard-ui { display: none; }
+        .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 20px 0; }
+        .card { background: rgba(255,255,255,0.03); padding: 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); }
+
+        .table-wrapper { overflow-y: auto; max-height: 450px; margin-top: 20px; }
+        .admin-table { width: 100%; border-collapse: collapse; text-align: right; }
+        .admin-table th { font-size: 0.7rem; color: var(--primary); padding: 5px; }
+        .admin-table td { padding: 10px 5px; border-bottom: 1px solid #111; font-size: 0.8rem; }
+
+        .admin-input { background: none; border: 1px solid #333; color: #fff; font-size: 0.75rem; padding: 5px; border-radius: 5px; width: 100%; }
+        .task-input { color: var(--accent); }
+
+        .wa-link { color: var(--accent); text-decoration: none; font-weight: bold; display: block; margin-top: 25px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div id="custom-alert"></div>
+
+<div id="intro-overlay">
+    <div id="intro-text-element" class="intro-text"></div>
+</div>
+
+<div class="app-container" id="container">
+    
+    <div id="login-screen">
+        <h1 class="logo">ZAIN</h1>
+        <p style="text-align: center; color: #444; letter-spacing: 5px;">CORE ENGINE V7.1</p>
+        <input type="password" id="auth-input" placeholder="ACCESS ID">
+        <center><button class="btn btn-main" onclick="handleAuth()">ENTER SYSTEM</button></center>
+    </div>
+
+    <div id="user-screen" class="dashboard-ui">
+        <h2 id="greet-user" style="color: var(--primary);"></h2>
+        <div class="status-grid">
+            <div class="card"><h5>المهمة الحالية</h5><p id="u-task" style="font-size:1rem; color:var(--accent)"></p></div>
+            <div class="card"><h5>المبلغ المطلوب</h5><p id="u-price"></p></div>
+            <div class="card"><h5>المتبقي للسداد</h5><p id="u-remain" style="color:var(--danger)"></p></div>
+        </div>
+        <center>
+            <div id="rsvp-controls"></div>
+            <button class="btn btn-outline" onclick="location.reload()">LOGOUT</button>
+            <br>
+            <a href="https://wa.me/201021431977" class="wa-link">تواصل مع المطور زين الويب 💬</a>
+        </center>
+    </div>
+
+    <div id="admin-screen" class="dashboard-ui">
+        <h2 style="color: var(--secondary);">COMMAND CENTER 👑</h2>
+        <div class="table-wrapper">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>العضو</th>
+                        <th>المهمة</th>
+                        <th>السعر</th>
+                        <th>دفع</th>
+                        <th>حضور</th>
+                        <th>أوامر</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-rows"></tbody>
+            </table>
+        </div>
+        <center><button class="btn btn-outline" onclick="location.reload()">LOGOUT</button></center>
+    </div>
+
+</div>
+
+<script>
+    const defaultUsers = {
+        "AKRAM-1": { name: "أكرم", task: "تجهيز الشاشات", price: 50, role: "user" },
+        "MOSTA-2": { name: "مصطفى", task: "إدارة الترفيه", price: 50, role: "user" },
+        "LASHIN-3": { name: "أحمد لاشين", task: "إمدادات اللب", price: 50, role: "user" },
+        "MAIHY-4": { name: "الميهي", task: "مسؤول الفاكهة", price: 50, role: "user" },
+        "MAHM-5": { name: "محمود", task: "اللوجيستيات", price: 50, role: "user" },
+        "EMAD-6": { name: "محمد عماد", task: "المشروبات", price: 50, role: "user" }
+    };
+
+    let db = JSON.parse(localStorage.getItem('zain_db')) || {};
+    // تهيئة البيانات لو أول مرة
+    for(let id in defaultUsers) { 
+        if(!db[id]) { 
+            db[id] = { 
+                task: defaultUsers[id].task, 
+                price: defaultUsers[id].price, 
+                paid: 0, 
+                rsvp: false, 
+                active: false 
+            }; 
+        } 
+    }
+
+    function showAlert(msg) {
+        const a = document.getElementById('custom-alert');
+        a.innerText = msg; a.style.display = 'block';
+        setTimeout(() => a.style.display = 'none', 3000);
+    }
+
+    function handleAuth() {
+        const id = document.getElementById('auth-input').value.toUpperCase();
+        if (id === "ZAIN-99") { showIntro("أهلاً بك يا مطور 👑", id); return; }
+        
+        const user = defaultUsers[id];
+        if (!user) return showAlert("ID غير مسجل في النظام ❌");
+        if (db[id]?.banned) return showAlert("تم حظر وصولك 🚫");
+        if (!db[id]?.active) return showAlert("ID مسجل.. لكن لم يتم تفعيله ⏳");
+
+        showIntro("أهلاً بك في تجهيزات يوم الوقفة 🌙", id);
+    }
+
+    function showIntro(text, id) {
+        const intro = document.getElementById('intro-overlay');
+        document.getElementById('intro-text-element').innerText = text;
+        intro.style.display = 'flex';
+        setTimeout(() => { intro.style.display = 'none'; renderScreen(id); }, 2500);
+    }
+
+    function renderScreen(id) {
+        document.getElementById('login-screen').style.display = 'none';
+        if (id === "ZAIN-99") {
+            document.getElementById('admin-screen').style.display = 'block';
+            loadAdmin();
+        } else {
+            const data = db[id];
+            const baseInfo = defaultUsers[id];
+            document.getElementById('user-screen').style.display = 'block';
+            document.getElementById('greet-user').innerText = "مرحباً يا " + baseInfo.name;
+            document.getElementById('u-task').innerText = data.task;
+            document.getElementById('u-price').innerText = data.price + " ج.م";
+            document.getElementById('u-remain').innerText = (data.price - data.paid) + " ج.م";
+            
+            const rsvpDiv = document.getElementById('rsvp-controls');
+            rsvpDiv.innerHTML = data.rsvp ? 
+                `<p style="color:var(--accent)">تم تأكيد حضورك بنجاح ✅</p><button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); margin-bottom:10px;" onclick="toggleRSVP('${id}', false)">إلغاء تأكيد الحضور ❌</button>` :
+                `<button class="btn btn-main" style="margin-bottom:10px;" onclick="toggleRSVP('${id}', true)">تأكيد الحضور للسهرة 🛡️</button>`;
+        }
+    }
+
+    function loadAdmin() {
+        const tbody = document.getElementById('admin-rows');
+        tbody.innerHTML = "";
+        for (let id in defaultUsers) {
+            const data = db[id];
+            tbody.innerHTML += `
+                <tr>
+                    <td><b>${defaultUsers[id].name}</b></td>
+                    <td><input type="text" class="admin-input task-input" value="${data.task}" onchange="updateDB('${id}', 'task', this.value)"></td>
+                    <td><input type="number" class="admin-input" value="${data.price}" style="width:45px" onchange="updateDB('${id}', 'price', this.value)"></td>
+                    <td><input type="number" class="admin-input" value="${data.paid}" style="width:45px" onchange="updateDB('${id}', 'paid', this.value)"></td>
+                    <td>${data.rsvp ? '✅' : '⏳'}</td>
+                    <td>
+                        <button onclick="toggleStatus('${id}', 'active')" style="color:${data.active?'#0f0':'#555'}; background:none; border:none; cursor:pointer; font-size:9px;">${data.active?'نشط':'تفعيل'}</button>
+                        <button onclick="toggleStatus('${id}', 'banned')" style="color:${data.banned?'#f00':'#555'}; background:none; border:none; cursor:pointer; font-size:9px;">${data.banned?'فك':'حظر'}</button>
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    function updateDB(id, field, val) { 
+        if(field === 'price' || field === 'paid') val = parseInt(val) || 0;
+        db[id][field] = val; 
+        save(); 
+        if(id === "ZAIN-99") loadAdmin(); // تحديث اللوحة لو أدمن
+        showAlert("تم التحديث بنجاح"); 
+    }
+
+    function toggleRSVP(id, status) { db[id].rsvp = status; save(); renderScreen(id); }
+    function toggleStatus(id, field) { db[id][field] = !db[id][field]; save(); loadAdmin(); }
+    function save() { localStorage.setItem('zain_db', JSON.stringify(db)); }
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const drops = Array(Math.floor(canvas.width/20)).fill(1);
+    function draw() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.05)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0ff"; ctx.font = "15px monospace";
+        drops.forEach((y, i) => {
+            ctx.fillText("ZAIN", i*20, y*20);
+            if(y*20 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+        });
+    }
+    setInterval(draw, 50);
+</script>
+</body>
+</html>
