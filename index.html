@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZAIN-CORE ELITE | V7.1</title>
+    <title>ZAIN-CORE ELITE | V9.5</title>
     <style>
         :root {
             --primary: #00f2ff;
@@ -82,8 +82,6 @@
 
         .admin-input { background: none; border: 1px solid #333; color: #fff; font-size: 0.75rem; padding: 5px; border-radius: 5px; width: 100%; }
         .task-input { color: var(--accent); }
-
-        .wa-link { color: var(--accent); text-decoration: none; font-weight: bold; display: block; margin-top: 25px; text-align: center; }
     </style>
 </head>
 <body>
@@ -99,7 +97,7 @@
     
     <div id="login-screen">
         <h1 class="logo">ZAIN</h1>
-        <p style="text-align: center; color: #444; letter-spacing: 5px;">CORE ENGINE V7.1</p>
+        <p style="text-align: center; color: #444; letter-spacing: 5px;">CORE ENGINE V9.5</p>
         <input type="password" id="auth-input" placeholder="ACCESS ID">
         <center><button class="btn btn-main" onclick="handleAuth()">ENTER SYSTEM</button></center>
     </div>
@@ -114,8 +112,6 @@
         <center>
             <div id="rsvp-controls"></div>
             <button class="btn btn-outline" onclick="location.reload()">LOGOUT</button>
-            <br>
-            <a href="https://wa.me/201021431977" class="wa-link">تواصل مع المطور زين الويب 💬</a>
         </center>
     </div>
 
@@ -130,7 +126,7 @@
                         <th>السعر</th>
                         <th>دفع</th>
                         <th>حضور</th>
-                        <th>أوامر</th>
+                        <th>الحالة</th>
                     </tr>
                 </thead>
                 <tbody id="admin-rows"></tbody>
@@ -142,28 +138,17 @@
 </div>
 
 <script>
+    // التحكم المركزي: غير false لـ true قدام أي ID عشان يتفعل عند زميلك فوراً
     const defaultUsers = {
-        "AKRAM-1": { name: "أكرم", task: "تجهيز الشاشات", price: 50, role: "user" },
-        "MOSTA-2": { name: "مصطفى", task: "إدارة الترفيه", price: 50, role: "user" },
-        "LASHIN-3": { name: "أحمد لاشين", task: "إمدادات اللب", price: 50, role: "user" },
-        "MAIHY-4": { name: "الميهي", task: "مسؤول الفاكهة", price: 50, role: "user" },
-        "MAHM-5": { name: "محمود", task: "اللوجيستيات", price: 50, role: "user" },
-        "EMAD-6": { name: "محمد عماد", task: "المشروبات", price: 50, role: "user" }
+        "AKRAM-1": { name: "أكرم", task: "تجهيز الشاشات", price: 50, active: false },
+        "MOSTA-2": { name: "مصطفى", task: "إدارة الترفيه", price: 50, active: false },
+        "LASHIN-3": { name: "أحمد لاشين", task: "إمدادات اللب", price: 50, active: false },
+        "MAIHY-4": { name: "الميهي", task: "مسؤول الفاكهة", price: 50, active: false },
+        "MAHM-5": { name: "محمود", task: "اللوجيستيات", price: 50, active: false },
+        "EMAD-6": { name: "محمد عماد", task: "المشروبات", price: 50, active: false }
     };
 
     let db = JSON.parse(localStorage.getItem('zain_db')) || {};
-    // تهيئة البيانات لو أول مرة
-    for(let id in defaultUsers) { 
-        if(!db[id]) { 
-            db[id] = { 
-                task: defaultUsers[id].task, 
-                price: defaultUsers[id].price, 
-                paid: 0, 
-                rsvp: false, 
-                active: false 
-            }; 
-        } 
-    }
 
     function showAlert(msg) {
         const a = document.getElementById('custom-alert');
@@ -177,8 +162,14 @@
         
         const user = defaultUsers[id];
         if (!user) return showAlert("ID غير مسجل في النظام ❌");
-        if (db[id]?.banned) return showAlert("تم حظر وصولك 🚫");
-        if (!db[id]?.active) return showAlert("ID مسجل.. لكن لم يتم تفعيله ⏳");
+
+        // الفحص الأساسي للتفعيل من الكود
+        if (!user.active) return showAlert("ID مسجل.. لكن لم يتم تفعيله من زين ⏳");
+
+        // مزامنة حالة التفعيل في الذاكرة المحلية
+        if(!db[id]) db[id] = { ...user, paid: 0, rsvp: false };
+        db[id].active = true;
+        save();
 
         showIntro("أهلاً بك في تجهيزات يوم الوقفة 🌙", id);
     }
@@ -206,8 +197,8 @@
             
             const rsvpDiv = document.getElementById('rsvp-controls');
             rsvpDiv.innerHTML = data.rsvp ? 
-                `<p style="color:var(--accent)">تم تأكيد حضورك بنجاح ✅</p><button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); margin-bottom:10px;" onclick="toggleRSVP('${id}', false)">إلغاء تأكيد الحضور ❌</button>` :
-                `<button class="btn btn-main" style="margin-bottom:10px;" onclick="toggleRSVP('${id}', true)">تأكيد الحضور للسهرة 🛡️</button>`;
+                `<p style="color:var(--accent)">تم تأكيد حضورك بنجاح ✅</p>` :
+                `<button class="btn btn-main" onclick="toggleRSVP('${id}', true)">تأكيد الحضور للسهرة 🛡️</button>`;
         }
     }
 
@@ -215,33 +206,29 @@
         const tbody = document.getElementById('admin-rows');
         tbody.innerHTML = "";
         for (let id in defaultUsers) {
-            const data = db[id];
+            const data = db[id] || { ...defaultUsers[id], paid: 0, rsvp: false };
             tbody.innerHTML += `
                 <tr>
                     <td><b>${defaultUsers[id].name}</b></td>
-                    <td><input type="text" class="admin-input task-input" value="${data.task}" onchange="updateDB('${id}', 'task', this.value)"></td>
+                    <td><input type="text" class="admin-input" value="${data.task}" onchange="updateDB('${id}', 'task', this.value)"></td>
                     <td><input type="number" class="admin-input" value="${data.price}" style="width:45px" onchange="updateDB('${id}', 'price', this.value)"></td>
                     <td><input type="number" class="admin-input" value="${data.paid}" style="width:45px" onchange="updateDB('${id}', 'paid', this.value)"></td>
                     <td>${data.rsvp ? '✅' : '⏳'}</td>
-                    <td>
-                        <button onclick="toggleStatus('${id}', 'active')" style="color:${data.active?'#0f0':'#555'}; background:none; border:none; cursor:pointer; font-size:9px;">${data.active?'نشط':'تفعيل'}</button>
-                        <button onclick="toggleStatus('${id}', 'banned')" style="color:${data.banned?'#f00':'#555'}; background:none; border:none; cursor:pointer; font-size:9px;">${data.banned?'فك':'حظر'}</button>
-                    </td>
+                    <td><b style="color:${defaultUsers[id].active ? '#0f0' : '#f00'}">${defaultUsers[id].active ? 'مفعل' : 'مغلق'}</b></td>
                 </tr>
             `;
         }
     }
 
     function updateDB(id, field, val) { 
+        if(!db[id]) db[id] = { ...defaultUsers[id], paid: 0, rsvp: false };
         if(field === 'price' || field === 'paid') val = parseInt(val) || 0;
         db[id][field] = val; 
         save(); 
-        if(id === "ZAIN-99") loadAdmin(); // تحديث اللوحة لو أدمن
-        showAlert("تم التحديث بنجاح"); 
+        showAlert("تم التحديث"); 
     }
 
     function toggleRSVP(id, status) { db[id].rsvp = status; save(); renderScreen(id); }
-    function toggleStatus(id, field) { db[id][field] = !db[id][field]; save(); loadAdmin(); }
     function save() { localStorage.setItem('zain_db', JSON.stringify(db)); }
 
     const canvas = document.getElementById('canvas');
